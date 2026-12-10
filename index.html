@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wastebook — 보관은 기한 안에, 인계는 번호로</title>
+<meta name="description" content="사업장 폐기물 배출·보관·인계·처리 대장을 여덟 신호로 점검합니다. 지정폐기물 45·60일, 일반·건설 90일 보관, 전자인계 입력 2일, 처리업 허가번호, 처리량 일치, 관리대장 3년 보존을 행 번호로 짚습니다. 대장은 브라우저를 떠나지 않습니다.">
+<link rel="canonical" href="https://changgi.github.io/wastebook/">
+<meta name="theme-color" content="#edefee">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wastebook">
+<meta property="og:title" content="보관은 기한 안에, 인계는 번호로">
+<meta property="og:description" content="사업장 폐기물 대장의 보관 45·60·90일, 전자인계 2일 입력, 처리업 허가, 처리량 일치, 관리대장 3년을 여덟 신호로 점검합니다.">
+<meta property="og:url" content="https://changgi.github.io/wastebook/">
+<meta property="og:image" content="https://changgi.github.io/wastebook/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wastebook 화면 — 사업장 폐기물 보관·인계·처리 대장의 여덟 신호 점검">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wastebook — 보관은 기한 안에, 인계는 번호로">
+<meta name="twitter:description" content="지정폐기물 45·60일, 일반·건설 90일, 인계 입력 2일, 처리업 허가, 관리대장 3년을 한 대장에서 점검합니다.">
+<meta name="twitter:image" content="https://changgi.github.io/wastebook/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/app.css" as="style">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  :root {
+    --paper: #edefee;
+    --paper-2: #dfe3e1;
+    --card: #fbfcfb;
+    --ink: #1a1d20;
+    --ink-2: #282c30;
+    --muted: #4a4f54;
+    --faint: #5b6166;
+    --rule: #ccd3d1;
+    --rule-2: #dee4e2;
+    --navy: #2d3e50;
+    --navy-2: #4d6076;
+    --navy-soft: #dde4ea;
+    --signal: #9a4a2c;
+    --signal-soft: #f7e5dc;
+    --amber: #6f5a12;
+    --ok: #2c5645;
+    --ok-soft: #dcebe3;
+  }
+  body {
+    background-image:
+      radial-gradient(1000px 360px at 6% -8%, rgba(45, 62, 80, 0.15), transparent 70%),
+      radial-gradient(760px 320px at 96% 4%, rgba(154, 74, 44, 0.07), transparent 72%),
+      repeating-linear-gradient(0deg, rgba(26, 29, 32, 0.015) 0 1px, transparent 1px 4px);
+  }
+  .eyebrow { color: var(--navy); }
+  :focus-visible { outline: 2px solid #9a4a2c; outline-offset: 2px; }
+  a, button, input, select, textarea, summary, [role="button"] { touch-action: manipulation; }
+  html { overflow-x: clip; }
+  .stackbar { display: flex; gap: 2px; height: 12px; margin: 4px 0 8px; border-radius: 3px; overflow: hidden; background: var(--rule-2); }
+  .stackbar i { display: block; height: 100%; }
+  .stackbar i[data-k="clear"] { background: var(--navy); }
+  .stackbar i[data-k="store"] { background: #8a6a16; }
+  .stackbar i[data-k="treat"] { background: #9a4a2c; }
+  .stackbar i[data-k="other"] { background: #808a86; }
+  .stackkey { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 12px; color: var(--faint); }
+  .stackkey li { display: flex; align-items: center; gap: 5px; }
+  .stackkey i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  .specimen .mini { table-layout: fixed; width: 100%; }
+  .specimen .mini th, .specimen .mini td { white-space: normal; overflow-wrap: anywhere; }
+  .specimen .mini th:nth-child(1), .specimen .mini td:nth-child(1) { width: 32%; }
+  .specimen .mini th:nth-child(2), .specimen .mini td:nth-child(2) { width: 18%; }
+  .specimen .mini th:nth-child(3), .specimen .mini td:nth-child(3) { width: 50%; }
+  .specimen .mini td:first-child { max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  html[data-lang="en"] .specimen .mini { font-size: 12px; }
+  html[data-lang="en"] .specimen .mini td:first-child { max-width: none; }
+  .qgrid { display: grid; gap: 6px; overflow-x: auto; }
+  .qhead, .qrow { display: grid; grid-template-columns: minmax(128px, 190px) repeat(8, minmax(28px, 1fr)) 76px; gap: 6px; align-items: center; }
+  .qhead { font-size: 10.5px; color: var(--ink-2); font-weight: 700; letter-spacing: 0.02em; }
+  .qhead span { white-space: nowrap; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+  .qhead span:first-child { text-align: left; }
+  .qhead span:last-child { text-align: right; }
+  .qrow { min-height: 28px; font-size: 13px; padding: 2px 0; border-bottom: 1px dashed var(--rule-2); }
+  .qrow__name { font: 600 12px/1.3 var(--mono); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell { width: 20px; height: 20px; border-radius: 50%; background: #eceeec; border: 1px solid var(--rule); }
+  .cell[data-on="1"] { background: var(--navy); border-color: transparent; }
+  .cell[data-on="0"] { background: #f7f9f8; border-color: #d5dcda; border-style: dashed; }
+  .cell[data-k="late"] { border-radius: 4px; background: var(--signal); border-color: transparent; }
+  .qrow__val { font: 600 11.5px/1.4 var(--mono); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .qrow[data-k="short"] .qrow__val { color: var(--signal); font-weight: 700; }
+  .qkey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--muted); }
+  .qkey li { display: flex; align-items: center; gap: 6px; }
+  .qkey i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; background: #eceeec; border: 1px solid var(--rule); }
+  .qkey i[data-on="1"] { background: var(--navy); border-color: transparent; }
+  .dtable { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .dtable th, .dtable td { padding: 7px 8px; border-bottom: 1px solid var(--rule-2); text-align: left; white-space: nowrap; }
+  .dtable th { font-size: 12px; color: var(--ink-2); }
+  .dtable td.num, .dtable th.num { text-align: right; }
+  .dtable td[data-k="over"] { color: var(--signal); font-weight: 700; }
+  .dtable td[data-k="ok"] { color: var(--ok); }
+  .dtable tr[data-k="over"] { background: var(--signal-soft); }
+  .dtable__legend { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  .typecell { font: 600 11.5px/1 var(--mono); letter-spacing: 0.02em; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+  @media (max-width: 640px) {
+    .topbar__inner { gap: 6px 10px; flex-wrap: wrap; padding: 6px 0; }
+    .topnav { flex: 1 1 100%; order: 3; min-width: 0; flex-wrap: wrap; justify-content: flex-start; gap: 0 2px; }
+    .topnav a { padding: 0 7px; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+    .specimen .mini { font-size: 12.5px; }
+    .specimen .mini th, .specimen .mini td { white-space: normal; padding: 6px 4px; }
+    .toolbar__right { flex-wrap: wrap; width: 100%; margin-left: 0; }
+    .segmented { flex-wrap: wrap; border-radius: 16px; max-width: 100%; }
+    .qhead, .qrow { grid-template-columns: minmax(84px, 104px) repeat(8, minmax(20px, 1fr)) 54px; gap: 2px; }
+    .qhead { font-size: 8.5px; }
+    .qhead span:last-child { display: none; }
+    .qrow__val { font-size: 9.5px; }
+    .cell { width: 15px; height: 15px; }
+    .dtable { font-size: 12.5px; }
+    .dtable th, .dtable td { padding: 6px 4px; white-space: normal; }
+  }
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Wastebook","alternateName":"보관은 기한 안에, 인계는 번호로","url":"https://changgi.github.io/wastebook/","description":"사업장 폐기물 배출·보관·인계·처리 대장의 배출자 등록·구분·보관 기한·전자인계·수탁처리·처리 입력·관리대장·표지를 여덟 신호로 점검하는 정적 도구. 대장은 전송되지 않습니다.","applicationCategory":"BusinessApplication","operatingSystem":"Any","inLanguage":["ko","en"],"isAccessibleForFree":true,"license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"송창기","url":"https://changgi.archives.ai.kr/"}}
+</script>
+<script id="lang-boot">
+/* 언어를 첫 페인트 전에 정한다 — ?lang → localStorage → 시간대·브라우저 언어. */
+(function () {
+  try {
+    var p = new URLSearchParams(location.search).get('lang');
+    var s = null;
+    try { s = localStorage.getItem('i18n-lang'); } catch (e) {}
+    var l = (p === 'en' || p === 'ko') ? p : (s === 'en' || s === 'ko') ? s :
+      ((Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul' ||
+        String(navigator.language || '').toLowerCase().indexOf('ko') === 0) ? 'ko' : 'en');
+    document.documentElement.lang = l;
+    document.documentElement.setAttribute('data-lang', l);
+    document.documentElement.setAttribute('data-i18n-source', (p === 'en' || p === 'ko') ? 'url' : (s ? 'stored' : 'auto'));
+  } catch (e) {}
+})();
+</script>
+<script src="i18n.js" defer></script>
+</head>
+<body>
+
+<a class="skip" href="#input" data-en="Go to the waste register">폐기물 대장 넣기로 바로 가기</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <a class="brand" href="./" aria-label="Wastebook 홈">
+      <span class="brand__mark" aria-hidden="true">WB</span>
+      <span class="brand__name"><b>Wastebook</b><span data-en="Facility waste register check">사업장 폐기물 대장 점검</span></span>
+    </a>
+    <nav class="topnav" aria-label="주요 섹션">
+      <a href="#input" data-en="Register">폐기물 대장</a>
+      <a href="#scorecard" data-en="Score">점검</a>
+      <a href="#roster" data-en="Per site">사업장별</a>
+      <a href="#fixes" data-en="To fix">할 일</a>
+      <a href="#report" data-en="Report">보고서</a>
+      <a href="#method" data-en="Rules">기준</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="eyebrow">Facility waste · store, hand over, treat</p>
+      <h1 id="hero-title"><span data-en="Within the storage limit,">보관은 기한 안에,</span><br><span data-en="handed over with a number">인계는 번호로</span></h1>
+      <p class="lede" data-en="A facility keeps what it produces only so long. Designated waste of the acute kinds may sit 45 days, other designated waste 60, and general or construction waste 90, with the small-quantity exceptions the rule allows. Every handover goes through the electronic manifest: the generator enters it before the handover, the hauler and the treatment site enter it within two days of receiving it, and the treatment result within two days of treating it. The treatment contractor must hold a permit, the quantity treated should match the quantity handed over, a designated waste store carries its yellow label, and the site keeps its ledger for three years. This tool holds a register against those eight signals and names the rows first — storage over the limit, handover without a number, permit missing, treatment before handover — by row number. The register is neither stored nor sent.">사업장은 배출한 폐기물을 오래 들고 있을 수 없습니다. 「폐기물관리법 시행규칙」 별표 5는 지정폐기물 가운데 폐산·폐알칼리·폐유·폐유기용제·폐촉매·폐흡착제·폐흡수제·폐농약·PCB 함유폐기물·유기성오니를 보관개시일부터 45일, 그 밖의 지정폐기물을 60일, 사업장일반폐기물과 건설폐기물을 90일로 정하고, 소량·승인 같은 예외를 둡니다. 인계는 전자정보처리프로그램으로 남깁니다 — 배출자는 인계 전에 입력하고, 운반자와 처분·재활용자는 인수한 날부터 2일 이내, 처리한 뒤 2일 이내에 처리량과 처리일자를 입력합니다. 처리는 허가받은 처리업체에 맡기고, 인계한 양과 처리한 양이 맞아야 하며, 지정폐기물 보관창고에는 황색 보관표지를 붙이고, 장부는 마지막 기록일부터 3년간 보존합니다. 이 도구는 대장을 여덟 신호에 견주어, 보관 기한을 넘긴 행, 인계번호가 없는 행, 허가번호가 빠진 행, 인계일보다 처리일이 앞선 행을 번호로 먼저 짚습니다. 대장은 저장되지도 전송되지도 않습니다.</p>
+      <div class="cta-row">
+        <button class="btn" id="sample-bad" type="button" data-en="Check the sample">바로 점검하기</button>
+        <a class="btn ghost" href="#input" data-en="Put in my register">내 폐기물 대장 넣기</a>
+        <a class="btn ghost" href="#method" data-en="The rules">점검 기준</a>
+      </div>
+      <ul class="proof">
+        <li><b>10</b><span data-en="sample sites">표본 사업장</span></li>
+        <li><b>8</b><span data-en="signals">점검 신호</span></li>
+        <li><b>21</b><span data-en="columns">대장 항목</span></li>
+        <li><b>0</b><span data-en="sent">전송</span></li>
+      </ul>
+    </div>
+
+    <div class="specimen" aria-label="표본 사업장 폐기물 대장 점검 요약">
+      <div class="specimen__head">
+        <b data-en="Sample · 10 fictional sites">표본 · 가상 사업장 10곳</b>
+        <span data-en="10 rows · 21 columns">10행 · 21열</span>
+      </div>
+      <div class="specimen__body">
+        <div class="specimen__best">
+          <span class="grade">B</span>
+          <span class="specimen__num">77.8</span>
+          <span class="specimen__unit">/ 100<br><span data-en="9 findings">지적 9건</span></span>
+        </div>
+        <div class="stackbar" role="img" aria-label="사업장별 점검 분포 — 정상 1 · 보관 4 · 처리 3 · 그 밖 2">
+          <i data-k="clear" style="width:10%"></i>
+          <i data-k="store" style="width:40%"></i>
+          <i data-k="treat" style="width:30%"></i>
+          <i data-k="other" style="width:20%"></i>
+        </div>
+        <ul class="stackkey">
+          <li><i style="background:#2d3e50"></i><span data-en="Clear 1">정상 1</span></li>
+          <li><i style="background:#8a6a16"></i><span data-en="Storage 4">보관 4</span></li>
+          <li><i style="background:#9a4a2c"></i><span data-en="Treatment 3">처리 3</span></li>
+          <li><i style="background:#808a86"></i><span data-en="Register · handover · handler 2">등록·인계·수탁 2</span></li>
+        </ul>
+        <table class="mini">
+          <thead><tr><th data-en="Site">사업장</th><th data-en="Signal">판정</th><th data-en="What is off">어긋난 자리</th></tr></thead>
+          <tbody>
+            <tr><td data-en="Central Library">중앙도서관</td><td data-en="Storage">보관</td><td data-en="52 days for waste solvent, over 45">폐유기용제 52일, 45일 초과</td></tr>
+            <tr><td data-en="Environment Office">환경사업소</td><td data-en="Storage">보관</td><td data-en="Treated before it was handed over">인계일보다 처리일이 앞섬</td></tr>
+            <tr><td data-en="Public Health Centre">보건소</td><td data-en="Handler">수탁</td><td data-en="No contractor, no permit number">처리업체·허가번호 없음</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="specimen__foot"><span data-en="5 designated · 4 general · 1 construction">지정 5 · 일반 4 · 건설 1</span><span data-en="Over storage 5">보관 초과 5</span><span data-en="Late entry 5">입력 지연 5</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="input" class="sec" aria-labelledby="input-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num" data-en="01 — Register">01 — 폐기물 대장</p>
+      <h2 id="input-title" data-en="One handover per line is all it takes">한 번의 인계에 한 줄이면 됩니다</h2>
+      <p class="sec__lede" data-en="A header line, then one line per handover. Commas and tabs both work, and a table copied from a spreadsheet pastes cleanly. Copy the figures as they stand in your register: site and report number, kind and species, storage start or days, handover date, manifest number and quantity, contractor and permit number, method, accepted and treated dates, treated quantity, the date it was entered, and the ledger and label entries. The reference date for the two-day and thirty-day checks is 2026-12-10. The register is read inside the browser only.">머리글 한 줄과 인계 한 건당 한 줄입니다. 쉼표와 탭을 모두 받고, 엑셀에서 복사한 표를 붙여넣어도 됩니다. 사업장과 신고번호, 구분과 종류, 보관시작일(또는 보관일수), 인계일·인계번호·인계량, 처리업체와 허가번호, 처리방법, 인수일·처리일·처리량, 처리입력일, 관리대장과 표지를 대장에 적힌 그대로 옮겨 주세요 — 이 도구는 그 수와 날짜가 서로 맞는지 셉니다. 자가처리는 비고에 &lsquo;자가처리&rsquo;라고 적으면 처리업체·허가번호를 면제합니다. 입력·처리 기한 판정 기준일은 2026-12-10입니다. 대장은 브라우저 안에서만 읽습니다.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3 data-en="Facility waste register">사업장 폐기물 배출·인계·처리 대장</h3>
+        <span class="panel__note" id="input-status">—</span>
+      </div>
+      <div class="toolbar">
+        <label class="file"><input type="file" id="file-input" accept=".csv,.tsv,.txt,text/csv,text/plain"><span data-en="Choose a register file">대장 파일 고르기</span></label>
+        <button class="btn small ghost" id="sample-bad-2" type="button" data-en="Sample — a register that slips">표본 — 어긋난 대장</button>
+        <button class="btn small ghost" id="sample-clean" type="button" data-en="Sample — a register in order">표본 — 바로 선 대장</button>
+        <div class="toolbar__right">
+          <button class="btn small" id="run-btn" type="button" data-en="Check">점검하기</button>
+          <button class="btn small ghost" id="clear-btn" type="button" data-en="Clear">비우기</button>
+        </div>
+      </div>
+      <label class="visually-hidden" for="doc-text" data-en="Facility waste register">사업장 폐기물 배출·인계·처리 대장</label>
+      <textarea id="doc-text" cols="120" rows="14" spellcheck="false"></textarea>
+      <p class="hint" id="input-hint" data-en="Header example — 사업장, 신고번호, 구분, 종류, 성상, 배출일, 보관시작일, 보관일수, 인계일, 인계번호, 인계량, 처리업체, 허가번호, 처리방법, 인수일, 처리일, 처리량, 처리입력일, 관리대장, 표지, 비고. Column names may differ and missing columns are skipped.">머리글 예 — 사업장, 신고번호, 구분, 종류, 성상, 배출일, 보관시작일, 보관일수, 인계일, 인계번호, 인계량, 처리업체, 허가번호, 처리방법, 인수일, 처리일, 처리량, 처리입력일, 관리대장, 표지, 비고. 열 이름이 조금 달라도 알아보고, 없는 열은 건너뜁니다.</p>
+    </div>
+  </div>
+</section>
+
+<section id="scorecard" class="sec sec--alt" aria-labelledby="score-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num" data-en="02 — Score">02 — 점검</p>
+      <h2 id="score-title" data-en="Did this register keep the limits and the entries">이 대장은 기한과 입력을 지켰는가</h2>
+      <p class="sec__lede" data-en="Eight signals look at eight different places. Generator: is the site named with its report number? Classification: is the kind (general, designated, construction) and species recorded? Storage: did each lot leave within 45, 60 or 90 days? Manifest: was there a handover date, a manifest number, a quantity, and an acceptance entered within two days? Handler: a contractor and permit number, or a self-treatment note? Treatment entry: treated after handover, the same quantity, entered within two days? Ledger: recorded electronically or kept on the form? Label: a yellow label in a designated store? Each signal loses points in proportion to the sites that slip on it.">여덟 신호는 각각 다른 자리를 봅니다. 배출자 등록은 사업장과 신고번호가 있는가, 구분·성상은 일반·지정·건설 구분과 종류가 있는가, 보관 기한은 지정 45일·60일, 일반·건설 90일 안에 반출됐는가, 전자인계는 인계일·인계번호·인계량이 있고 인수 2일 안에 입력됐는가, 수탁처리는 처리업체와 허가번호가 있는가(자가처리는 비고로 면제), 처리·입력은 인계 뒤 처리했고 처리량이 같으며 2일 안에 입력됐는가, 관리대장은 전자 입력이나 서식으로 남았는가, 표지·구분 보관은 지정폐기물 창고에 표지가 붙었는가입니다. 각 신호는 그 신호에 걸린 사업장의 비율만큼 점수를 잃습니다.</p>
+    </div>
+
+    <div class="score-grid">
+      <div class="panel score-panel">
+        <div class="panel__head"><h3 data-en="Register score">대장 점수</h3><span class="panel__note" id="score-note">—</span></div>
+        <div class="score-big">
+          <span class="grade grade--lg" id="grade">—</span>
+          <span class="score-num" id="score">—</span>
+          <span class="score-unit">/ 100</span>
+        </div>
+        <div class="gate" id="gate">—</div>
+        <ul class="counts">
+          <li><b id="c-high">0</b><span data-en="High">높음</span></li>
+          <li><b id="c-med">0</b><span data-en="Medium">보통</span></li>
+          <li><b id="c-low">0</b><span data-en="Low">낮음</span></li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h3 data-en="Eight signals">여덟 신호</h3><span class="panel__note" id="axes-note">—</span></div>
+        <div class="axes" id="axis-bars"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3 data-en="What we found">발견한 것</h3>
+        <div class="segmented" role="group" aria-label="심각도 필터">
+          <button class="seg" data-sev="all" aria-pressed="true" type="button" data-en="All">전체</button>
+          <button class="seg" data-sev="high" aria-pressed="false" type="button" data-en="High">높음</button>
+          <button class="seg" data-sev="med" aria-pressed="false" type="button" data-en="Medium">보통</button>
+          <button class="seg" data-sev="low" aria-pressed="false" type="button" data-en="Low">낮음</button>
+        </div>
+      </div>
+      <ul class="findings" id="findings" aria-live="polite"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="roster" class="sec" aria-labelledby="roster-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num" data-en="03 — Per site">03 — 사업장별</p>
+      <h2 id="roster-title" data-en="Which lot to open first">어느 건부터 열까</h2>
+      <p class="sec__lede" data-en="One bar is one handover, and its length is the points that row still holds. Below it is the table the register lives by — each lot's storage days, days from handover to acceptance, handover to treatment, and the entry gap, with the cells past a limit in red. The stage board then lays all eight steps beside each other, so a lot still in the store looks different from one handed over without a manifest number.">막대 하나가 인계 한 건이고, 길이는 그 행이 아직 지킨 배점입니다. 그 아래 표가 이 도구의 중심입니다 — 건마다 보관일수, 인계에서 인수까지, 인계에서 처리까지, 입력까지 걸린 날을 나란히 놓고, 기한을 넘긴 칸을 붉게 표시합니다. 마지막 단계 판은 여덟 단계를 건마다 나란히 놓아, 아직 창고에 있는 건과 인계번호 없이 나간 건이 다르게 보이도록 합니다.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head"><h3 data-en="Completeness by lot">건별 완성도</h3><span class="panel__note" id="map-note">—</span></div>
+      <div class="sbar" id="row-chart" aria-live="polite"></div>
+      <ul class="legend">
+        <li data-k="ok"><i></i><span data-en="90 and above">90점 이상</span></li>
+        <li data-k="watch"><i></i><span data-en="75–90">75–90점</span></li>
+        <li data-k="tight"><i></i><span data-en="below 75">75점 미만</span></li>
+      </ul>
+      <ul class="vc-kpis">
+        <li><b id="k-rows">0</b><span data-en="lots">건</span></li>
+        <li><b id="k-des">—</b><span data-en="designated">지정</span></li>
+        <li><b id="k-gen">—</b><span data-en="general">일반</span></li>
+        <li><b id="k-over">—</b><span data-en="over storage">보관 초과</span></li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head"><h3 data-en="Storage, acceptance, treatment and entry, in days">건별 보관·인수·처리·입력</h3><span class="panel__note" id="due-note">—</span></div>
+      <div class="table-scroll">
+        <table class="dtable" id="due-table">
+          <thead><tr><th data-en="Site">사업장</th><th data-en="Kind">구분</th><th class="num" data-en="Storage">보관</th><th class="num" data-en="Accept">인수</th><th class="num" data-en="Treat">처리</th><th class="num" data-en="Entry">입력</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="dtable__legend" id="due-legend">—</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head"><h3 data-en="Stage board — from registration to label">단계 판 — 등록에서 표지까지</h3><span class="panel__note" id="stage-note">—</span></div>
+      <div class="qgrid" id="stage-grid" aria-live="polite"></div>
+      <ul class="qkey">
+        <li><i data-on="1"></i><span data-en="Evidence in the register">근거 있음</span></li>
+        <li><i data-on="0"></i><span data-en="No evidence yet">근거 없음</span></li>
+        <li><i style="background:#9a4a2c;border-color:transparent"></i><span data-en="Limit or entry slipped">기한·입력 어긋남</span></li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3 data-en="Site, storage, handover, treatment and verdict">사업장·보관·인계·처리·판정</h3>
+        <div class="toolbar__right">
+          <div class="segmented" role="group" aria-label="문제 유형 필터">
+            <button class="seg2" data-code="all" aria-pressed="true" type="button" data-en="All">전체</button>
+            <button class="seg2" data-code="storage" aria-pressed="false" type="button" data-en="Storage">보관</button>
+            <button class="seg2" data-code="manifest" aria-pressed="false" type="button" data-en="Manifest">인계</button>
+            <button class="seg2" data-code="handler" aria-pressed="false" type="button" data-en="Handler">수탁</button>
+            <button class="seg2" data-code="completion" aria-pressed="false" type="button" data-en="Treatment">처리</button>
+            <button class="seg2" data-code="ledger" aria-pressed="false" type="button" data-en="Ledger">대장</button>
+          </div>
+          <span class="panel__note" id="ident-note">—</span>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="grid grid--tight" id="ident-table">
+          <thead><tr><th data-en="Site">사업장</th><th data-en="Storage">보관</th><th data-en="Manifest">인계</th><th data-en="Treated">처리량</th><th data-en="Entry">입력</th><th data-en="Verdict">판정</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint" id="ident-hint">—</p>
+    </div>
+  </div>
+</section>
+
+<section id="fixes" class="sec sec--alt" aria-labelledby="fixes-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num" data-en="04 — To fix">04 — 할 일</p>
+      <h2 id="fixes-title" data-en="Three things to settle before the next collection">다음 반출 전에 볼 세 가지</h2>
+      <p class="sec__lede" data-en="The order is set by the points each signal lost. A lot over its storage limit goes out first — the limit does not move because the register is late. A handover without a number is entered in the manifest system before the truck leaves, not typed up afterwards. A contractor without a permit number is checked against the permit on file, and a treated quantity that differs from the handed-over quantity is reconciled against the weighbridge. After fixing, put the same register back in and note how the score and the finding count moved.">점수를 가장 많이 잃은 신호부터 정합니다. 보관 기한을 넘긴 건은 먼저 반출해야 하며, 대장이 늦었다고 기한이 늘어나지 않습니다. 인계번호가 없는 건은 차량이 떠나기 전에 전자 인계로 입력해야 하고 나중에 적는 것으로 갈음할 수 없습니다. 허가번호가 빠진 처리업체는 보관 중인 허가증과 대조하고, 처리량이 인계량과 다르면 계량대 기록과 맞춥니다. 고친 뒤 같은 대장을 다시 넣어 점수와 지적 수가 어떻게 움직였는지 남기세요.</p>
+    </div>
+    <div class="fixes" id="fix-cards"></div>
+    <div class="panel">
+      <div class="panel__head"><h3 data-en="Checklist">확인 목록</h3><span class="panel__note" id="fix-note">—</span></div>
+      <ol class="report" id="fix-list"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="report" class="sec" aria-labelledby="report-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num" data-en="05 — Report">05 — 보고서</p>
+      <h2 id="report-title" data-en="Put a date and a number beside each lot">건마다 날짜와 번호를 붙여</h2>
+      <p class="sec__lede" data-en="Say how many of how many, which rule and which reference date. This report does not judge whether the waste is hazardous or whether the contractor is lawful; it lists the places to look at again before the next collection or the next inspection.">몇 건 가운데 몇 건인지, 어떤 기준과 어느 기준일로 셌는지를 함께 적습니다. 이 보고서는 폐기물의 유해성이나 처리업체의 적법성을 판정하지 않고, 다음 반출 전·점검 전에 다시 볼 자리를 정리할 뿐입니다.</p>
+    </div>
+    <div class="panel">
+      <ol class="report" id="report-body"></ol>
+      <div class="toolbar">
+        <button class="btn small ghost" id="copy-report" type="button" data-en="Copy sentences">문장 복사</button>
+        <button class="btn small ghost" id="export-md" type="button" data-en="Save Markdown">Markdown 저장</button>
+        <button class="btn small ghost" id="export-txt" type="button" data-en="Save TXT">TXT 저장</button>
+        <button class="btn small ghost" id="export-json" type="button" data-en="Save JSON">JSON 저장</button>
+        <button class="btn small ghost" id="export-csv" type="button" data-en="Save CSV">CSV 저장</button>
+        <button class="btn small ghost" id="print-report" type="button" data-en="Print · PDF">인쇄 · PDF</button>
+      </div>
+      <p class="hint" id="report-status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section id="method" class="sec sec--alt" aria-labelledby="method-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num" data-en="06 — Rules">06 — 기준</p>
+      <h2 id="method-title" data-en="What is counted, and what is left alone">무엇을 세고, 무엇은 세지 않는가</h2>
+    </div>
+
+    <div class="method">
+      <div class="mcard">
+        <span class="mnum">RULE 1</span>
+        <h3 data-en="Storage is 45, 60 or 90 days — not until the truck comes">보관은 45·60·90일, 차량이 올 때까지가 아니다</h3>
+        <p data-en="「폐기물관리법 시행규칙」 별표 5 counts from the day storage begins. Waste acid, alkali, oil, solvent, catalyst, adsorbent, absorbent and pesticide, PCB-containing waste and organic sewage sludge are limited to 45 days; other designated waste to 60; general and construction waste to 90. The small-quantity and approved exceptions are noted in the register, and this tool honours a note that says exempt, approved or small quantity, but it counts every other lot against the limit.">&ldquo;폐기물관리법 시행규칙&rdquo; 별표 5는 보관개시일부터 기한을 셉니다. 폐산·폐알칼리·폐유·폐유기용제·폐촉매·폐흡착제·폐흡수제·폐농약, PCB 함유폐기물, 폐수처리오니 중 유기성오니는 45일, 그 밖의 지정폐기물은 60일, 사업장일반폐기물과 건설폐기물은 90일입니다. 소량·승인 같은 예외는 비고에 적혀 있으면 세지 않지만, 그 밖의 건은 모두 기한에 견줍니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">RULE 2</span>
+        <h3 data-en="The manifest is entered before the truck leaves">인계는 차량이 떠나기 전에 입력한다</h3>
+        <p data-en="Under 「폐기물관리법」 제18조 and 시행규칙 별표 6, the generator enters the kind and quantity before handing over, and the hauler and the treatment site enter what they received within two days; the treated quantity and date follow within two days of treatment. This tool marks a handover without a manifest number, an acceptance or entry more than two days late, and a treatment entered long after the lot arrived.">&ldquo;폐기물관리법&rdquo; 제18조와 시행규칙 별표 6은 배출자가 인계 전에 종류와 양을 입력하고, 운반자와 처분·재활용자가 인수한 날부터 2일 이내에 입력하며, 처리한 뒤 2일 이내에 처리량·처리일자를 입력하도록 합니다. 이 도구는 인계번호가 없는 건, 인수·입력이 2일을 넘긴 건, 처리 기록이 늦은 건을 짚습니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">RULE 3</span>
+        <h3 data-en="A permit number, a matching quantity, a three-year ledger">허가번호, 맞는 수량, 3년 대장</h3>
+        <p data-en="A treatment contractor holds a permit under 「폐기물관리법」 제25조, so the register carries the permit number; self-treatment under the site's own facility is noted instead. The treated quantity should match what was handed over, within weighing tolerance. Article 36 keeps the ledger for three years from the last entry, and an electronic entry takes the place of the paper form.">&ldquo;폐기물관리법&rdquo; 제25조에 따라 폐기물처리업은 허가를 받아야 하므로 대장에 허가번호를 적습니다. 사업장이 자기 시설에서 처리하면 그 사실을 비고에 적어 갈음합니다. 처리량은 계량 오차 안에서 인계량과 맞아야 하고, 제36조는 마지막 기록일부터 3년 보존을 요구하며 전자 입력이 서식 장부를 대신합니다.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2d3e50" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <p data-en="A low score means the register does not yet show the storage limits and entries the law requires. It is not a finding that the waste was handled unlawfully, and it does not replace the review of the local government or the waste manager. Lots kept under an approved exception, or treated in the site's own facility, need the note column to say so; the agency's practice and the permit on file come before this page.">낮은 점수는 &ldquo;이 대장으로는 법이 요구하는 보관 기한과 입력이 확인되지 않는다&rdquo;는 뜻입니다. 폐기물이 위법하게 처리됐다는 판단이 아니며, 관할 지자체의 확인과 폐기물 담당자의 판단을 대신하지 않습니다. 승인을 받아 장기 보관하는 건, 사업장 자기 시설에서 처리하는 건은 비고에 그 사실을 적어 주세요. 담당 부서의 실무와 보관 중인 허가증이 이 페이지보다 우선합니다. 이 페이지는 감사나 평가가 아닙니다.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <strong>Wastebook</strong>
+        <p data-en="A static page that holds a facility waste register against eight signals — registration, classification, storage, manifest, handler, treatment entry, ledger and label — and names the lots whose limits, numbers or quantities do not hold. It does not store or send the register anywhere.">사업장 폐기물 대장의 등록·구분·보관·인계·수탁·처리·대장·표지를 여덟 신호와 견주어, 기한과 번호·수량이 어긋난 건을 행 번호로 짚는 정적 페이지입니다. 대장을 저장하거나 어디로 보내지 않습니다.</p>
+      </div>
+      <nav class="foot-links" aria-label="바닥글 링크">
+        <a href="https://github.com/changgi/wastebook" data-en="GitHub repository">GitHub 저장소</a>
+        <a href="https://github.com/changgi/wastebook/blob/main/README.md" data-en="How to use">사용 안내</a>
+        <a href="https://github.com/changgi/wastebook/blob/main/LICENSE" data-en="MIT license">MIT 라이선스</a>
+        <a href="#method" data-en="Check rules">점검 기준</a>
+        <a href="https://changgi.archives.ai.kr/" data-en="Built by">만든 사람</a>
+      </nav>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 송창기 · MIT License · <span data-en="no personal data processing">개인정보 처리 없음</span></span>
+      <span><span data-en="Version">버전</span> <code>v1.0.0</code> · <span data-en="0 external CDN · static page">외부 CDN 0 · 정적 페이지</span></span>
+    </div>
+  </div>
+</footer>
+
+<noscript>
+  <p style="padding:16px;background:#dfe3e1;color:#2d3e50">이 도구는 브라우저에서 폐기물 대장을 점검합니다. JavaScript를 켜 주세요.</p>
+</noscript>
+
+<script type="module" src="assets/app.js?v=20261210a"></script>
+</body>
+</html>

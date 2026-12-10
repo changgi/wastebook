@@ -1,0 +1,16 @@
+{
+  "name": "wastebook",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Wastebook — 사업장 폐기물 배출·보관·인계·처리 대장의 보관 45·60·90일·전자인계 2일·처리업 허가·처리량·관리대장 3년을 여덟 신호로 점검하는 정적 도구 (KO/EN, 전송 0)",
+  "license": "MIT",
+  "scripts": {
+    "test": "NODE_OPTIONS=\"--require ./scripts/local-dns.cjs\" vitest run --pool=forks",
+    "e2e": "python3 scripts/e2e_check.py",
+    "check": "python3 harness/check.py"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.9"
+  }
+}
