@@ -159,7 +159,7 @@ def h3_privacy() -> None:
         ok("H3", "비밀값", f"{len(files)}개 파일")
 
     app = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
-    engine = (ROOT / "assets" / "charter.js").read_text(encoding="utf-8")
+    engine = (ROOT / "assets" / "waste.js").read_text(encoding="utf-8")
     net = re.findall(r"\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource)\b", app + engine)
     if net:
         bad("H3", "전송 코드", ", ".join(sorted(set(net))))
